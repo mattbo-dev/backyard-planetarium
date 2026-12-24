@@ -42,6 +42,7 @@ p{margin:0 0 10px}small,.note{font-size:14px;color:var(--soft)}
 #split::before{content:"";position:absolute;inset:0 auto 0 21px;width:2px;background:var(--soft)}
 #split::after{content:"‹ ›";position:absolute;top:50%;left:4px;width:36px;height:36px;line-height:32px;border-radius:50%;background:var(--on);color:var(--hot);border:1px solid var(--soft);text-align:center}
 .side{position:absolute;top:33%;font-size:14px;font-weight:600;background:color-mix(in srgb,var(--panel) 86%,transparent);padding:3px 9px;border-radius:7px;pointer-events:none;white-space:nowrap}
+#veil{left:50%;transform:translateX(-50%);font-weight:400}
 #card,#tour{position:absolute;left:10px;bottom:12px;width:min(400px,calc(100% - 76px));background:color-mix(in srgb,var(--panel) 95%,transparent);border:1px solid var(--line);border-radius:14px;padding:13px 15px;max-height:62%;overflow:auto}
 #card p,#tour p{margin:4px 0 8px;font-size:15px}#card .x,#tour .x{float:inline-end;margin:-6px -8px 0 8px;width:44px;padding:0;font-size:22px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.grow{flex:1 1 120px}
@@ -107,6 +108,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
    <button id="full" title="Full screen">Full screen</button>
   </div>
   <button id="chip" hidden></button>
+  <span class="side" id="veil" hidden>Faint stars are hidden by daylight</span>
   <button id="split" hidden role="slider" aria-label="Compare divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button>
   <span class="side" id="sL" hidden>With light pollution</span><span class="side" id="sR" hidden>Without</span>
   <div id="look">

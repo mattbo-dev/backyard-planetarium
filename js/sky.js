@@ -90,6 +90,8 @@ function label(t, x, y, col, px, o = {}) {
 }
 function polyline(pts, col, w, dash) { cx.beginPath(); let on = 0; for (const p of pts) { if (!p || p[2] < -.6) { on = 0; continue } on ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); on = 1 } cx.strokeStyle = col; cx.lineWidth = w; cx.setLineDash(dash || []); cx.stroke(); cx.setLineDash([]) }
 
+// 0..1: how strongly to hint at stars that daylight is hiding. Tours stay realistic.
+const ghost = () => S.daystars && !tour ? clamp((BODY.Sun.aa.alt + 12) / 11, 0, 1) : 0;
 function drawGrid(P) {
   const L = (f, a, b, n = 60) => { const o = []; for (let i = 0; i <= n; i++) o.push(proj(f(lerp(a, b, i / n)))); return o };
   if (S.grid) { for (let a = 15; a < 90; a += 15) polyline(L(z => hv(z, a), 0, 360, 120), P.grid, 1); for (let z = 0; z < 360; z += 30) polyline(L(a => hv(z, a), 0, 88), P.grid, 1);
@@ -97,19 +99,20 @@ function drawGrid(P) {
   if (S.ecliptic) { const e = 23.4393 * DEG; polyline(L(q => { const l = q * DEG; return rot(NOW.R, [Math.cos(l), Math.sin(l) * Math.cos(e), Math.sin(l) * Math.sin(e)]) }, 0, 360, 120), P.next, 1.2, [2, 6]) }
 }
 function drawCons(P) {
-  const night = limitAt(180, 70, S.lp === 'on') > 0; if (!night) return;
+  const night = limitAt(180, 70, S.lp === 'on') > 0, g = ghost(); if (!night && !g) return; cx.globalAlpha = night ? 1 : g * .85;
   if (S.lines) { const dots = []; cx.beginPath(); for (const c of CONS) for (const l of c.lines) { let on = 0; for (const v of l) { const h = rot(NOW.R, v), p = h[2] > -.12 ? proj(h) : null; if (!p || p[2] < -.5) { on = 0; continue } on ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); on = 1; dots.push(p) } } cx.strokeStyle = P.line; cx.lineWidth = 1; cx.stroke(); cx.fillStyle = P.line; for (const p of dots) cx.fillRect(p[0] - 1.3, p[1] - 1.3, 2.6, 2.6) }
+  cx.globalAlpha = 1;
 }
 function drawStars(P) {
   const v = STAR.v, m = STAR.m, c = STAR.c, n = STAR.n, [a, b, f] = VM, up = [NOW.R[0][2], NOW.R[1][2], NOW.R[2][2]], gain = zoomGain();
   const hdir = [NOW.R[0][0], NOW.R[1][0], NOW.R[2][0]], wdir = [NOW.R[0][1], NOW.R[1][1], NOW.R[2][1]];
-  const maxLim = nelm(1) + gain, sz = Math.min(1.35, .85 + Math.min(W, H) / 2600) * (S.fov < 30 ? 1.25 : 1); let last = ''; const lab = [];
+  const maxLim = nelm(1) + gain, sz = Math.min(1.35, .85 + Math.min(W, H) / 2600) * (S.fov < 30 ? 1.25 : 1); let last = ''; const lab = [], g = ghost(), gOn = Math.min(4, nelm(1 + placeLP())) + gain, gOff = 4 + gain;
   for (let i = 0, k = 0; i < n; i++, k += 3) {
     const mag = m[i]; if (mag > maxLim) break; const x = v[k], y = v[k + 1], z = v[k + 2], u = up[0] * x + up[1] * y + up[2] * z; if (u < 0) continue;
     const q = f[0] * x + f[1] * y + f[2] * z; if (q < -.6) continue; const s = 2 * K / (1 + q), px = W / 2 + (a[0] * x + a[1] * y + a[2] * z) * s, py = H / 2 - (b[0] * x + b[1] * y + b[2] * z) * s; if (px < -4 || py < -4 || px > W + 4 || py > H + 4) continue;
-    const alt = Math.asin(Math.min(1, u)) / DEG, az = Math.atan2(-(wdir[0] * x + wdir[1] * y + wdir[2] * z), hdir[0] * x + hdir[1] * y + hdir[2] * z) / DEG, d = limitAt(az, alt, lpSide(px)) + gain - mag; if (d < 0) continue;
-    const r = clamp((5.4 - mag + gain * .5) * .58, .6, 5) * sz, al = Math.min(1, .28 + d * .3), col = `rgba(${P.star[c[i]]},${(Math.round(al * 10) / 10)})`; if (col !== last) cx.fillStyle = last = col;
-    if (r < 1.05) cx.fillRect(px - r, py - r, r * 2, r * 2); else { cx.beginPath(); cx.arc(px, py, r, 0, 7); cx.fill(); if (mag < 1.3) { cx.globalAlpha = .13; cx.beginPath(); cx.arc(px, py, r * 2.6, 0, 7); cx.fill(); cx.globalAlpha = 1 } }
+    const alt = Math.asin(Math.min(1, u)) / DEG, az = Math.atan2(-(wdir[0] * x + wdir[1] * y + wdir[2] * z), hdir[0] * x + hdir[1] * y + hdir[2] * z) / DEG, d = limitAt(az, alt, lpSide(px)) + gain - mag, hid = d < 0; if (hid && (!g || mag > (lpSide(px) ? gOn : gOff) - .22 * (airmass(alt) - 1))) continue;
+    const r = clamp((5.4 - mag + gain * .5) * .58, .6, 5) * sz, al = hid ? .5 * g : Math.min(1, .28 + d * .3), col = `rgba(${P.star[c[i]]},${(Math.round(al * 10) / 10)})`; if (col !== last) cx.fillStyle = last = col;
+    if (r < 1.05) cx.fillRect(px - r, py - r, r * 2, r * 2); else { cx.beginPath(); cx.arc(px, py, r, 0, 7); cx.fill(); if (mag < 1.3 && !hid) { cx.globalAlpha = .13; cx.beginPath(); cx.arc(px, py, r * 2.6, 0, 7); cx.fill(); cx.globalAlpha = 1 } }
     const N = STAR.names[i]; if (N) { hits.push([px, py, r + 6, N, mag]); if (S.snames && N.proper && mag < (S.fov > 120 ? 1 : S.fov > 60 ? 1.7 : S.fov > 30 ? 3.2 : 6)) lab.push([N.name, px + r + 5, py + 4]) }
   }
   return lab;
@@ -137,8 +140,8 @@ function drawBodies(P) {
       const T = new Date(NOW.ms), gm = unit(xyz(A.GeoVector('Moon', T, true))), as = unit(xyz(A.GeoVector('Sun', T, true))).map(q => -q); if (sep(gm, as) < 1.7) { const q = projE(unit(o.v.map((c, i) => c + as[i] - gm[i]))), f = r / g.trueR; if (q) { const X = x + (q[0] - projE(o.v)[0]) * f, Y = y + (q[1] - projE(o.v)[1]) * f, um = r * 2.65, pe = r * 4.75; cx.save(); cx.beginPath(); cx.arc(x, y, r + .5, 0, 7); cx.clip(); const z = cx.createRadialGradient(X, Y, um * .97, X, Y, pe); z.addColorStop(0, 'rgba(30,6,3,.86)'); z.addColorStop(.05, 'rgba(10,6,5,.62)'); z.addColorStop(1, 'rgba(10,6,5,0)'); cx.fillStyle = z; cx.fillRect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 + 2); cx.restore() } }
       hits.push([x, y, r + 8, o, -12]); if (S.planets) lab.push(['Moon', x + r + 6, y + 4]); continue;
     }
-    if (!S.planets && !(sel === o)) continue; const lim = limitAt(o.aa.az, o.aa.alt, lpSide(x)) + zoomGain(), seen = o.mag < lim; if (!seen && sel !== o) continue;
-    const r = Math.max(g.trueR, clamp((4.4 - o.mag) * .62, 1.6, 5)); cx.fillStyle = col; cx.globalAlpha = seen ? .13 : .06; cx.beginPath(); cx.arc(x, y, r * 2.5, 0, 7); cx.fill(); cx.globalAlpha = seen ? 1 : .35;
+    if (!S.planets && !(sel === o)) continue; const lim = limitAt(o.aa.az, o.aa.alt, lpSide(x)) + zoomGain(), seen = o.mag < lim, gh = ghost(); if (!seen && sel !== o && !(gh && o.mag < 3)) continue;
+    const r = Math.max(g.trueR, clamp((4.4 - o.mag) * .62, 1.6, 5)); cx.fillStyle = col; cx.globalAlpha = seen ? .13 : .06; cx.beginPath(); cx.arc(x, y, r * 2.5, 0, 7); cx.fill(); cx.globalAlpha = seen ? 1 : Math.max(.35, gh * .55);
     if (g.trueR > 4 && o.ill < .97) { const k = 1 - 2 * o.ill; cx.save(); cx.translate(x, y); cx.rotate(limbAngle(o)); cx.beginPath(); cx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); cx.ellipse(0, 0, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0); cx.fill(); cx.restore() } else { cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill() }
     if (n === 'Saturn' && (g.trueR > 2 || S.fov < 12)) { cx.strokeStyle = col; cx.lineWidth = Math.max(1, r * .28); cx.beginPath(); cx.ellipse(x, y, r * 2.05, r * .5, -.35, 0, 7); cx.stroke() }
     if (n === 'Jupiter' && S.fov < 4) { const T = new Date(NOW.ms), j = xyz(A.GeoVector('Jupiter', T, true)), M = A.JupiterMoons(T); for (const mn of ['io', 'europa', 'ganymede', 'callisto']) { const q = M[mn], u = unit([j[0] + q.x, j[1] + q.y, j[2] + q.z]), w = unit(j), z = projE(unit(o.v.map((c, i) => c + u[i] - w[i]))), z0 = projE(o.v); if (z) { cx.fillStyle = P.ink; cx.beginPath(); cx.arc(x + z[0] - z0[0], y + z[1] - z0[1], 2, 0, 7); cx.fill(); label(mn[0].toUpperCase() + mn.slice(1), x + z[0] - z0[0] - 10, y + z[1] - z0[1] + 20, P.soft, 13) } } }
@@ -156,7 +159,7 @@ function drawPaths(P) {              // where things came from (solid) and where
   const span = S.range, key = S.anchor / 6e4 + '|' + span + '|' + S.place.lat + S.place.lon; if (pathCache.key !== key) { const n = span > 60 ? 24 : 12; pathCache = { key, n, R: [] }; for (let i = 0; i <= n; i++) pathCache.R.push(matAt(S.anchor + lerp(-span, span, i / n) * 6e4)) }
   const { n, R } = pathCache, items = []; if (!S.paths || S.fov < 6) return;
   const night = limitAt(180, 60, S.lp !== 'off') > .5; if (night) for (let i = 0; i < 60; i++) items.push([Array.from(STAR.v.subarray(i * 3, i * 3 + 3)), .5]);
-  for (const b of BODIES) if (S.planets || b === 'Sun' || b === 'Moon') { const o = BODY[b]; if (b === 'Sun' || b === 'Moon' || o === sel || o.mag < Math.min(5, limitAt(o.aa.az, Math.max(o.aa.alt, 10), S.lp !== 'off') + zoomGain())) items.push([o.v, 1]) } if (sel?.v && sel.kind !== 'body') items.push([sel.v, 1]);
+  for (const b of BODIES) if (S.planets || b === 'Sun' || b === 'Moon') { const o = BODY[b]; if (b === 'Sun' || b === 'Moon' || o === sel || o.mag < Math.min(5, limitAt(o.aa.az, Math.max(o.aa.alt, 10), S.lp !== 'off') + zoomGain())) items.push([o.v, 1]); else if (ghost() && o.mag < 3) items.push([o.v, .5 * ghost()]) } if (sel?.v && sel.kind !== 'body') items.push([sel.v, 1]);
   for (const [v, a] of items) { const pts = R.map(r => { const h = rot(r, v); return h[2] < -.01 ? null : proj(h) }); if (!pts.some(p => p && p[2] > 0 && p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < H)) continue; cx.globalAlpha = a; polyline(pts.slice(0, n / 2 + 1), P.past, 1.3); polyline(pts.slice(n / 2), P.next, 1.3, [3, 5]) } cx.globalAlpha = 1;
 }
 function drawRadiants(P) {
@@ -169,8 +172,8 @@ function draw() {
   if (!NOW.R || !STAR || !W) return; setView(); const P = pal(); hits = []; boxes = []; cx.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawLight(); drawGrid(P); drawCons(P); drawPaths(P); const sl = drawStars(P); drawMessier(P); drawRadiants(P); const bl = drawBodies(P); drawSats(P);
   drawClouds();
-  for (const [t, x, y] of bl) label(t, x, y, P.ink, 15, { w: 600 }); for (const [t, x, y] of sl) label(t, x, y, P.soft, 13);
-  if (S.cnames && limitAt(180, 70, S.lp === 'on') > 1) for (const c of CONS) { if (c.rank > (S.fov > 100 ? 1 : S.fov > 55 ? 2 : 3)) continue; const h = rot(NOW.R, c.v); if (h[2] < .06) continue; const p = proj(h); if (p && p[2] > 0) { cx.globalAlpha = 1; if (label(c.name, p[0], p[1], P.soft, 14, { c: 1 })) hits.push([p[0], p[1] - 5, 22, c, 9]) } }
+  for (const [t, x, y] of bl) label(t, x, y, P.ink, 15, { w: 600 }) || label(t, x, y + 19, P.ink, 15, { w: 600 }); for (const [t, x, y] of sl) label(t, x, y, P.soft, 13);
+  if (S.cnames && (limitAt(180, 70, S.lp === 'on') > 1 || ghost() > .3)) for (const c of CONS) { if (c.rank > (S.fov > 100 ? 1 : S.fov > 55 ? 2 : 3)) continue; const h = rot(NOW.R, c.v); if (h[2] < .06) continue; const p = proj(h); if (p && p[2] > 0) { cx.globalAlpha = 1; if (label(c.name, p[0], p[1], P.soft, 14, { c: 1 })) hits.push([p[0], p[1] - 5, 22, c, 9]) } }
   drawGround(P);
   for (let i = 0; i < 8; i++) { const p = proj(hv(i * 45, S.fov > 150 ? -5 : -2.2)); if (p && p[2] > -.3) { cx.font = font(i % 2 ? 14 : 18, 600); cx.textAlign = 'center'; cx.fillStyle = i % 2 ? P.soft : P.ink; cx.fillText(CSHORT[i], p[0], p[1] + 9); cx.textAlign = 'left' } }
   if (sel) { const a = where(sel), p = a && proj(sel.h && sel.kind !== 'star' ? sel.h : hv(a.az, a.alt)); if (p && p[2] > -.2 && a.alt > -2) { cx.strokeStyle = P.mark; cx.lineWidth = 1.6; const r = Math.max(17, sel.kind === 'body' ? radius(sel) * DEG * K + 10 : 0); for (let i = 0; i < 4; i++) { const t = i * Math.PI / 2 + Math.PI / 4; cx.beginPath(); cx.arc(p[0], p[1], r, t - .4, t + .4); cx.stroke() } } }

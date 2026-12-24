@@ -12,10 +12,10 @@ const S = {
   lp: 'on', lpAdj: 0, split: .5,
   cloud: true, cloudClear: 35, manual: null,
   lines: true, cnames: true, snames: true, mw: true, planets: true, messier: true,
-  grid: false, ecliptic: false, radiants: true, sats: true, trees: true, paths: true, moonlight: true,
+  grid: false, ecliptic: false, radiants: true, sats: true, trees: true, paths: true, moonlight: true, daystars: true,
   saved: []
 };
-const KEEP = ['place','range','speed','red','dim','text','lpAdj','cloud','cloudClear','manual','lines','cnames','snames','mw','planets','messier','grid','ecliptic','radiants','sats','trees','paths','moonlight','saved'];
+const KEEP = ['place','range','speed','red','dim','text','lpAdj','cloud','cloudClear','manual','lines','cnames','snames','mw','planets','messier','grid','ecliptic','radiants','sats','trees','paths','moonlight','daystars','saved'];
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
 function save() { store.set('planetarium', Object.fromEntries(KEEP.map(k => [k, S[k]]))) }
 

@@ -14,6 +14,7 @@ function clockUI() {
   const lab = r === 60 ? (W < 480 ? '60 m' : '60 min') : '6 h'; $('rA').textContent = '−' + lab; $('rB').textContent = '+' + lab; const ab = Math.abs(m), d = ab >= 60 && r > 60 ? `${Math.floor(ab / 60)} h ${ab % 60} min` : ab + ' min';
   $('rN').textContent = (m === 0 ? (S.live ? 'Now' : 'Set to') : m < 0 ? d + ' earlier' : d + ' ahead') + (m === 0 && !S.live ? ' ' : ' · ') + fT(t); $('nowb').setAttribute('aria-pressed', S.live && m === 0);
   const sun = BODY.Sun.aa.alt, ch = $('chip'); if (sun > -6 && !tour && S.off === 0) { const n = night(t); ch.hidden = false; ch.textContent = `${sun > -.8 ? 'Daytime' : 'Twilight'}. Skip to dark, ${fT(n.dark)}`; ch.onclick = () => setTime(n.dark + 6e4 * 5) } else ch.hidden = true;
+  $('veil').hidden = !(ghost() > .3); $('veil').style.top = ch.hidden ? '74px' : '122px';
 }
 let last = 0, uiT = 0;
 function stop() { playing = false; moving = 0; $('pp').setAttribute('d', 'M7 4l13 8-13 8z'); $('play').setAttribute('aria-label', 'Play the sky\'s motion'); dirty = true }
@@ -129,7 +130,7 @@ function findUI() {
 }
 $('q').oninput = findUI;
 
-const TOG = [['lines', 'Constellation lines'], ['cnames', 'Constellation names'], ['snames', 'Star names'], ['planets', 'Planets'], ['mw', 'Milky Way'], ['messier', 'Galaxies and clusters'], ['paths', 'Motion paths'], ['moonlight', 'Moonlight in the sky'], ['radiants', 'Meteor showers'], ['sats', 'Space stations'], ['trees', 'Treeline'], ['grid', 'Altitude grid'], ['ecliptic', 'Path of the planets']];
+const TOG = [['lines', 'Constellation lines'], ['cnames', 'Constellation names'], ['snames', 'Star names'], ['planets', 'Planets'], ['mw', 'Milky Way'], ['messier', 'Galaxies and clusters'], ['paths', 'Motion paths'], ['moonlight', 'Moonlight in the sky'], ['daystars', 'Daytime stars'], ['radiants', 'Meteor showers'], ['sats', 'Space stations'], ['trees', 'Treeline'], ['grid', 'Altitude grid'], ['ecliptic', 'Path of the planets']];
 $('toggles').innerHTML = TOG.map(([k, n]) => `<label class="sw"><span>${n}</span><input type="checkbox" id="t-${k}"></label>`).join('');
 for (const k of [...TOG.map(t => t[0]), 'cloud']) $('t-' + k).onchange = e => { S[k] = e.target.checked; persist(); refresh(); if (k === 'moonlight') layersUI(); if (k === 'sats' && S.sats && !SATS.some(s => s.rec)) say('Satellite orbits could not be loaded here.') };
 function lpUI() { for (const b of $('lpseg').children) b.setAttribute('aria-pressed', b.dataset.lp === S.lp); const s = S.lp === 'split'; for (const i of ['split', 'sL', 'sR']) $(i).hidden = !s; $('split').style.left = S.split * 100 + '%'; $('split').setAttribute('aria-valuenow', Math.round(S.split * 100)); $('sL').style.right = `calc(${100 - S.split * 100}% + 26px)`; $('sR').style.left = `calc(${S.split * 100}% + 26px)` }
