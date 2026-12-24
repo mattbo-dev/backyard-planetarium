@@ -20,7 +20,7 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catc
 function save() { store.set('planetarium', Object.fromEntries(KEEP.map(k => [k, S[k]]))) }
 
 // ---------- data files ----------
-const FILES = { stars: 157, starnames: 19, cons: 10, messier: 3, mw: 47, lp_us: 668, lp_world: 828, zips: 641, zip_lp: 49, states: 22, world: 28 };
+const FILES = { stars: 157, starnames: 19, cons: 10, messier: 3, mw: 47, lp_us: 668, lp_world: 828, zips: 641, zip_lp: 49, states: 22, world: 28, cities: 700 };
 async function fetchData(name) {
   if (!window.PD?.[name]) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'data/' + name + '.js'; s.onload = ok; s.onerror = () => no(Error(name)); document.head.append(s) });
   const b = atob(PD[name]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
@@ -75,6 +75,32 @@ async function loadPlaces(step) {
   for (const k of ['states', 'world']) { LINES[k] = JSON.parse(txt(await fetchData(k))).map(l => { const o = new Float32Array(l.length); let x = 0, y = 0; for (let i = 0; i < l.length; i += 2) { x += l[i]; y += l[i + 1]; o[i] = x / 100; o[i + 1] = y / 100 } return o }); step(k) }
 }
 
+// ---------- cities outside the US (GeoNames, 15,000 people and up, biggest first) ----------
+let CITY = null;
+const fold = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/ı/g, 'i').replace(/đ/g, 'd').replace(/-/g, ' ').replace(/[^a-z0-9 ]/g, '').trim();
+async function loadCities() {
+  const dn = new Intl.DisplayNames(['en'], { type: 'region' }), cn = {};
+  CITY = txt(await fetchData('cities')).split('\n').map(l => { const [n, alt, cc, la, lo, pop] = l.split('|'), c = cn[cc] ||= dn.of(cc) || cc; return { name: n + ', ' + c, key: fold(n), alt: alt ? alt.split(',') : [], cc: cc.toLowerCase(), country: fold(c), lat: +la, lon: +lo, pop: +pop } });
+}
+function edits(a, b, max) {           // letters to change, add, drop or swap to turn a into b
+  if (Math.abs(a.length - b.length) > max) return 9; let p2, p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; let lo = i; for (let j = 1; j <= b.length; j++) { let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); if (p2 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1); c.push(v); if (v < lo) lo = v } if (lo > max) return 9; p2 = p; p = c }
+  return p[b.length];
+}
+function findPlaces(text) {           // US and world matches together, exact big cities first
+  const [a, ...rest] = text.split(','), q = fold(a), where = fold(rest.join(' ')); if (q.length < 3) return [];
+  const world = [], us = [], seen = new Set(), okC = c => !where || c.country.startsWith(where) || c.cc === where;
+  for (const c of CITY || []) { if (!okC(c)) continue; const s = c.key === q ? 0 : c.alt.includes(q) ? 1 : c.key.startsWith(q) ? 2 : c.alt.some(x => x.startsWith(q)) ? 3 : 9; if (s < 9) world.push([s, c]) }
+  const uq = text.trim().toLowerCase().replace(/\s*,\s*/, ', '); for (const z of ZIP || []) if (z.key.startsWith(uq) && !seen.has(z.key)) { seen.add(z.key); us.push(z); if (us.length > 7) break }
+  world.sort((x, y) => x[0] - y[0] || y[1].pop - x[1].pop); const top = world.filter(w => w[0] < 2 && w[1].pop >= 200 || w[0] === 2 && w[1].pop >= 1000).map(w => w[1]).slice(0, 4), more = world.map(w => w[1]).filter(c => !top.includes(c));
+  const L = [...top, ...us.slice(0, more.length ? 5 : 8), ...more].slice(0, 9); if (L.length || q.length < 4) return L;
+  const max = q.length < 7 ? 1 : 2, close = []; // nothing matched, so allow for a typo
+  for (const c of CITY || []) { if (!okC(c)) continue; let d = 9; for (const k of [c.key, ...c.alt]) if (k[0] === q[0]) d = Math.min(d, edits(q, k, max)); if (d <= max) close.push([d - Math.log10(c.pop + 1) / 4, c]) }
+  if (!where || where.length === 2) for (const z of ZIP || []) { const k = z.key.slice(0, -4); if (k[0] !== q[0] || seen.has(z.key) || where && !z.key.endsWith(where)) continue; seen.add(z.key); const d = edits(q, k, max); if (d <= max) close.push([d - 1, z]) }
+  return close.sort((x, y) => x[0] - y[0]).slice(0, 6).map(x => x[1]);
+}
+function nearestCity(la, lo) { let best = null, bs = 1e9; for (const c of CITY || []) { if (Math.abs(c.lat - la) > .4) continue; const d = km(la, lo, c.lat, c.lon), s = d / (1 + log10(c.pop + 1)); if (d < 30 && s < bs) { bs = s; best = { ...c, km: d } } } return best }
+
 // ---------- light pollution (artificial / natural zenith brightness) ----------
 const q2r = q => (5 / 195) * (Math.exp(.039 * q) - 1);
 const inUS = (la, lo) => la >= 24.05 && la < 49.95 && lo >= -125.95 && lo < -66.05;
@@ -118,7 +144,7 @@ function darkerPlaces() {            // nearest cells that beat given brightness
     let r = -1; for (let k = 0; k < want.length; k++) if (d < best[k].d) { if (r < 0) r = q2r(lpCell(la, lo)); if (r <= want[k]) best[k] = { d, la, lo, r } }
   }
   best.sort((a, b) => a.d - b.d);
-  for (const b of best) { if (b.d > 1e8 || out.some(o => km(o.lat, o.lon, b.la, b.lo) < 12)) continue; const z = nearestZip(b.la, b.lo); if (us && (!z || z.km > 20)) continue; out.push({ lat: +b.la.toFixed(3), lon: +b.lo.toFixed(3), name: z && z.km < 20 ? 'Near ' + z.name : b.la.toFixed(2) + ', ' + b.lo.toFixed(2), km: b.d, r: b.r, dir: dirWord(Math.atan2((b.lo - lon) * cl, b.la - lat) / DEG) }) }
+  for (const b of best) { if (b.d > 1e8 || out.some(o => km(o.lat, o.lon, b.la, b.lo) < 12)) continue; const zz = nearestZip(b.la, b.lo), z = zz && zz.km < 20 ? zz : nearestCity(b.la, b.lo) || zz; if (us && (!z || z.km > 20)) continue; out.push({ lat: +b.la.toFixed(3), lon: +b.lo.toFixed(3), name: z && z.km < 30 ? 'Near ' + z.name : b.la.toFixed(2) + ', ' + b.lo.toFixed(2), km: b.d, r: b.r, dir: dirWord(Math.atan2((b.lo - lon) * cl, b.la - lat) / DEG) }) }
   return out;
 }
 const sqm = ratio => 22 - 2.5 * log10(ratio);

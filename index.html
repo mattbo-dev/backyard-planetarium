@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Backyard planetarium</title>
-<meta name="claude:search" content="Interactive planetarium and star map in a dim red night-vision palette, with an optional muted color view. Pick any US ZIP code, coordinates or a spot on a light pollution map, set any date and time, and play the sky an hour back or forward. Compare the sky with and without light pollution, add clouds, search stars and planets, and follow guided tours of eclipses, meteor showers and planets through January 1, 2028. Similar to Stellarium or SkySafari.">
+<meta name="claude:search" content="Interactive planetarium and star map in a dim red night-vision palette, with an optional muted color view. Pick any US ZIP code, world city, coordinates or a spot on a light pollution map, set any date and time, and play the sky an hour back or forward. Compare the sky with and without light pollution, add clouds, search stars and planets, and follow guided tours of eclipses, meteor showers and planets through January 1, 2028. Similar to Stellarium or SkySafari.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#070201;--panel:#100403;--raise:#1d0805;--line:#42160e;--ink:#e0634a;--soft:#c9523b;--hot:#ff8c70;--on:#5a1a10;--fill:#a83822;--track:#2a0c07}
@@ -157,7 +157,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   </section>
   <section id="p-place" hidden>
    <h2>Where</h2>
-   <input id="zq" type="search" placeholder="ZIP code, city, or latitude, longitude" autocomplete="off" aria-label="ZIP code, city, or latitude and longitude">
+   <input id="zq" type="search" placeholder="City, US ZIP, or latitude, longitude" autocomplete="off" aria-label="City, US ZIP code, or latitude and longitude">
    <ul class="list" id="sug"></ul>
    <div class="row" style="margin-top:8px"><button id="gps">Use my location</button><button id="star">Save this place</button></div>
    <div class="row" id="saved" style="margin-top:8px"></div>
@@ -175,7 +175,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
    <div class="seg" id="sseg" style="margin-top:8px"><button data-s="20">Slow</button><button data-s="8">Medium</button><button data-s="3">Fast</button></div>
    <h3>About the data</h3>
    <p class="note">Light pollution is from David Lorenz's <a href="https://djlorenz.github.io/astronomy/lp/">Light Pollution Atlas</a> (2025 satellite data): modeled brightness straight overhead, not a Bortle class. How the glow spreads toward the horizon, and the star counts, are this page's own estimates from it.</p>
-   <p class="note">Cloud percentages come from <a href="https://open-meteo.com/">Open-Meteo</a> when this page can reach it. It sends your coordinates rounded to about a mile. Cloud shapes are invented to match the percentage. Positions use Astronomy Engine. Stars, constellations and the Milky Way come from d3-celestial, and satellite orbits from CelesTrak.</p>
+   <p class="note">Cloud percentages come from <a href="https://open-meteo.com/">Open-Meteo</a> when this page can reach it. It sends your coordinates rounded to about a mile. Cloud shapes are invented to match the percentage. Positions use Astronomy Engine. Stars, constellations and the Milky Way come from d3-celestial, cities outside the US from <a href="https://www.geonames.org/">GeoNames</a>, and satellite orbits from CelesTrak.</p>
   </section>
  </aside>
 </div>
