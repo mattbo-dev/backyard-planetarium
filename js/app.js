@@ -101,6 +101,8 @@ function tonightUI() {
 
 let tf = 'All', TOURS = null;
 async function toursUI() {
+  if (tour) return;   // a travel tour moves the place for a while; keep the list for home
+  if (EVENTS.key !== S.place.lat + ',' + S.place.lon) EVENTS.list = null;
   const cats = ['All', 'Eclipse', 'Meteors', 'Planets', 'Pairings', 'Moon', 'Seasons'], box = $('p-tours'), key = S.place.lat + ',' + S.place.lon; if (!TOURS || TOURS.key !== key) { TOURS = openTours(); TOURS.key = key }
   const li = (x, i, k) => `<li><button data-${k}="${i}"><b>${esc(x.title)}</b><i>${x.t ? fD(x.t) : 'Any night'}</i><small>${esc(x.blurb)}</small></button></li>`;
   const paint = () => { let h = `<h2>Guided tours</h2><ul class="list">${TOURS.map((x, i) => li(x, i, 'o')).join('')}</ul><h3>What's coming, through January 1, 2028</h3><p class="note">Times are for ${esc(S.place.name)}.</p><div class="row" style="gap:6px">${cats.map(c => `<button data-c="${c}" aria-pressed="${c === tf}">${c}</button>`).join('')}</div>`;

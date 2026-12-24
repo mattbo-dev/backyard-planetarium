@@ -156,7 +156,7 @@ function drawPaths(P) {              // where things came from (solid) and where
   const span = S.range, key = S.anchor / 6e4 + '|' + span + '|' + S.place.lat + S.place.lon; if (pathCache.key !== key) { const n = span > 60 ? 24 : 12; pathCache = { key, n, R: [] }; for (let i = 0; i <= n; i++) pathCache.R.push(matAt(S.anchor + lerp(-span, span, i / n) * 6e4)) }
   const { n, R } = pathCache, items = []; if (!S.paths || S.fov < 6) return;
   const night = limitAt(180, 60, S.lp !== 'off') > .5; if (night) for (let i = 0; i < 60; i++) items.push([Array.from(STAR.v.subarray(i * 3, i * 3 + 3)), .5]);
-  for (const b of BODIES) if (S.planets || b === 'Sun' || b === 'Moon') if (BODY[b].mag < 5) items.push([BODY[b].v, 1]); if (sel?.v && sel.kind !== 'body') items.push([sel.v, 1]);
+  for (const b of BODIES) if (S.planets || b === 'Sun' || b === 'Moon') { const o = BODY[b]; if (b === 'Sun' || b === 'Moon' || o === sel || o.mag < Math.min(5, limitAt(o.aa.az, Math.max(o.aa.alt, 10), S.lp !== 'off') + zoomGain())) items.push([o.v, 1]) } if (sel?.v && sel.kind !== 'body') items.push([sel.v, 1]);
   for (const [v, a] of items) { const pts = R.map(r => { const h = rot(r, v); return h[2] < -.01 ? null : proj(h) }); if (!pts.some(p => p && p[2] > 0 && p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < H)) continue; cx.globalAlpha = a; polyline(pts.slice(0, n / 2 + 1), P.past, 1.3); polyline(pts.slice(n / 2), P.next, 1.3, [3, 5]) } cx.globalAlpha = 1;
 }
 function drawRadiants(P) {
