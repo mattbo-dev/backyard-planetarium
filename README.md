@@ -1,4 +1,4 @@
-# Backyard planetarium
+# Backyard Planetarium
 
 An interactive sky chart for any US ZIP code, world city or coordinates, in night-vision red. Compare the sky with and without light pollution, see forecast cloud cover, play the sky an hour back or forward, and follow guided tours through January 1, 2028.
 

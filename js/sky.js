@@ -95,7 +95,7 @@ const ghost = () => S.daystars && !tour ? clamp((BODY.Sun.aa.alt + 12) / 11, 0, 
 function drawGrid(P) {
   const L = (f, a, b, n = 60) => { const o = []; for (let i = 0; i <= n; i++) o.push(proj(f(lerp(a, b, i / n)))); return o };
   if (S.grid) { for (let a = 15; a < 90; a += 15) polyline(L(z => hv(z, a), 0, 360, 120), P.grid, 1); for (let z = 0; z < 360; z += 30) polyline(L(a => hv(z, a), 0, 88), P.grid, 1);
-    for (const a of [30, 60]) { const p = proj(hv(S.az, a)); if (p && p[2] > 0) label(a + '° up', p[0] + 5, p[1] - 4, P.soft, 13) } }
+    for (const a of [30, 60]) { const p = proj(hv(S.az, a)); if (p && p[2] > 0) label(a + '° Up', p[0] + 5, p[1] - 4, P.soft, 13) } }
   if (S.ecliptic) { const e = 23.4393 * DEG; polyline(L(q => { const l = q * DEG; return rot(NOW.R, [Math.cos(l), Math.sin(l) * Math.cos(e), Math.sin(l) * Math.sin(e)]) }, 0, 360, 120), P.next, 1.2, [2, 6]) }
 }
 function drawCons(P) {
@@ -163,10 +163,10 @@ function drawPaths(P) {              // where things came from (solid) and where
   for (const [v, a] of items) { const pts = R.map(r => { const h = rot(r, v); return h[2] < -.01 ? null : proj(h) }); if (!pts.some(p => p && p[2] > 0 && p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < H)) continue; cx.globalAlpha = a; polyline(pts.slice(0, n / 2 + 1), P.past, 1.3); polyline(pts.slice(n / 2), P.next, 1.3, [3, 5]) } cx.globalAlpha = 1;
 }
 function drawRadiants(P) {
-  if (!S.radiants) return; for (const s of activeShowers(NOW.ms)) { const p = projE(s.v), a = where(s); if (!p || a.alt < 2 || p[2] < 0) continue; cx.strokeStyle = P.mark; cx.globalAlpha = .7; cx.lineWidth = 1.2; cx.beginPath(); for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4 + .3; cx.moveTo(p[0] + Math.cos(t) * 9, p[1] + Math.sin(t) * 9); cx.lineTo(p[0] + Math.cos(t) * (i % 2 ? 17 : 24), p[1] + Math.sin(t) * (i % 2 ? 17 : 24)) } cx.stroke(); cx.globalAlpha = 1; hits.push([p[0], p[1], 20, s, 2]); label(s.name + ' meteors', p[0] + 24, p[1] + 5, P.soft, 13) }
+  if (!S.radiants) return; for (const s of activeShowers(NOW.ms)) { const p = projE(s.v), a = where(s); if (!p || a.alt < 2 || p[2] < 0) continue; cx.strokeStyle = P.mark; cx.globalAlpha = .7; cx.lineWidth = 1.2; cx.beginPath(); for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4 + .3; cx.moveTo(p[0] + Math.cos(t) * 9, p[1] + Math.sin(t) * 9); cx.lineTo(p[0] + Math.cos(t) * (i % 2 ? 17 : 24), p[1] + Math.sin(t) * (i % 2 ? 17 : 24)) } cx.stroke(); cx.globalAlpha = 1; hits.push([p[0], p[1], 20, s, 2]); label(s.name + ' Meteors', p[0] + 24, p[1] + 5, P.soft, 13) }
 }
 function drawSats(P) {
-  if (!S.sats) return; for (const s of SATS) { if (!s.rec || !s.aa) continue; const pts = []; for (let k = -5; k <= 5; k += .5) { const q = satPos(s, NOW.ms + k * 6e4); pts.push(q && q.alt > 0 ? proj(hv(q.az, q.alt)) : null) } if (pts.some(Boolean)) polyline(pts, P.next, 1, [1, 4]); if (s.aa.alt < 0) continue; const p = proj(s.h); if (!p || p[2] < 0) continue; cx.fillStyle = s.lit ? P.mark : P.soft; cx.fillRect(p[0] - 3, p[1] - 3, 6, 6); hits.push([p[0], p[1], 12, s, -3]); label(s.name + (s.lit ? '' : ' (in shadow)'), p[0] + 9, p[1] + 4, P.ink, 13) }
+  if (!S.sats) return; for (const s of SATS) { if (!s.rec || !s.aa) continue; const pts = []; for (let k = -5; k <= 5; k += .5) { const q = satPos(s, NOW.ms + k * 6e4); pts.push(q && q.alt > 0 ? proj(hv(q.az, q.alt)) : null) } if (pts.some(Boolean)) polyline(pts, P.next, 1, [1, 4]); if (s.aa.alt < 0) continue; const p = proj(s.h); if (!p || p[2] < 0) continue; cx.fillStyle = s.lit ? P.mark : P.soft; cx.fillRect(p[0] - 3, p[1] - 3, 6, 6); hits.push([p[0], p[1], 12, s, -3]); label(s.name + (s.lit ? '' : ' (In Shadow)'), p[0] + 9, p[1] + 4, P.ink, 13) }
 }
 function draw() {
   if (!NOW.R || !STAR || !W) return; setView(); const P = pal(); hits = []; boxes = []; cx.setTransform(DPR, 0, 0, DPR, 0, 0);

@@ -4,6 +4,9 @@ const $ = id => document.getElementById(id);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, f) => a + (b - a) * f;
 const log10 = Math.log10;
+const MINOR = new Set('a an the and but or nor of in on to from by with at for as vs'.split(' '));
+// Title Case For Labels, With Short Words Left Small. Sentences are not passed through this.
+const tc = s => String(s).split(' ').map((w, i, a) => i && i < a.length - 1 && MINOR.has(w) && !/[:.]$/.test(a[i - 1]) ? w : w.replace(/\p{L}/u, c => c.toUpperCase())).join(' ');
 
 const HOME = { name: 'Lebanon, KS', zip: '66952', lat: 39.808, lon: -98.556 };
 const S = {
